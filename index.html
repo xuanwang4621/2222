@@ -1,0 +1,1218 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>MESIF Source-Snoop Coherence 动画演示（Standalone）</title>
+    <style>
+      :root {
+        --bg: #f5f5f5;
+        --card: #ffffff;
+        --text: #111827;
+        --muted: #6b7280;
+        --border: #e5e7eb;
+        --blue: #1d4ed8;
+        --blue2: #3b82f6;
+        --red: #dc2626;
+        --green: #16a34a;
+        --shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        font-family: "Microsoft YaHei", Arial, sans-serif;
+        background: var(--bg);
+        color: var(--text);
+        padding: 22px;
+      }
+
+      h1 {
+        margin: 0 0 8px;
+        font-size: 22px;
+      }
+
+      .sub {
+        color: var(--muted);
+        font-size: 13px;
+        margin-bottom: 16px;
+        line-height: 1.4;
+      }
+
+      .row {
+        display: grid;
+        grid-template-columns: 1fr;
+        gap: 14px;
+      }
+
+      @media (min-width: 980px) {
+        .row {
+          grid-template-columns: 2fr 1fr;
+        }
+      }
+
+      .card {
+        background: var(--card);
+        border-radius: 16px;
+        box-shadow: var(--shadow);
+        border: 1px solid rgba(0, 0, 0, 0.03);
+      }
+
+      .card-hd {
+        padding: 14px 16px;
+        border-bottom: 1px solid var(--border);
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+      }
+
+      .card-bd {
+        padding: 14px 16px 16px;
+      }
+
+      .badge {
+        font-size: 11px;
+        padding: 4px 8px;
+        border-radius: 999px;
+        border: 1px solid var(--border);
+        color: var(--muted);
+        background: #fafafa;
+      }
+
+      .legend {
+        font-size: 12px;
+        color: var(--muted);
+        margin-top: 10px;
+        line-height: 1.5;
+      }
+
+      .btn {
+        border: 1px solid var(--border);
+        background: #fff;
+        color: #111827;
+        padding: 8px 10px;
+        border-radius: 10px;
+        font-size: 13px;
+        cursor: pointer;
+      }
+
+      .btn.primary {
+        background: var(--blue2);
+        border-color: var(--blue2);
+        color: #fff;
+      }
+
+      .btn.danger {
+        background: #fee2e2;
+        border-color: #fecaca;
+        color: #991b1b;
+      }
+
+      .btn:disabled {
+        opacity: 0.55;
+        cursor: not-allowed;
+      }
+
+      .toolbar {
+        display: flex;
+        gap: 10px;
+        flex-wrap: wrap;
+        align-items: center;
+      }
+
+      .toolbar .sep {
+        width: 1px;
+        height: 18px;
+        background: var(--border);
+      }
+
+      select {
+        padding: 8px 10px;
+        border-radius: 10px;
+        border: 1px solid var(--border);
+        background: #fff;
+        font-size: 13px;
+      }
+
+      .scene {
+        position: relative;
+        min-height: 520px;
+      }
+
+      .node-grid {
+        position: relative;
+        display: grid;
+        grid-template-columns: repeat(1, minmax(0, 1fr));
+        gap: 12px;
+        padding: 14px;
+      }
+
+      @media (min-width: 740px) {
+        .node-grid {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+      }
+
+      @media (min-width: 1140px) {
+        .node-grid {
+          grid-template-columns: repeat(3, minmax(0, 1fr));
+        }
+      }
+
+      .node {
+        border: 1px solid var(--border);
+        border-radius: 16px;
+        background: #fff;
+        padding: 12px;
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+      }
+
+      .node.home {
+        outline: 2px solid var(--blue2);
+        outline-offset: 0;
+      }
+
+      .node .top {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        margin-bottom: 10px;
+      }
+
+      .node .name {
+        font-weight: 700;
+        font-size: 14px;
+      }
+
+      .node .homeTag {
+        font-size: 11px;
+        color: var(--muted);
+      }
+
+      .panel {
+        border: 1px solid var(--border);
+        border-radius: 14px;
+        padding: 10px;
+        margin-bottom: 10px;
+      }
+
+      .panel-title {
+        font-size: 12px;
+        font-weight: 700;
+        margin-bottom: 8px;
+        color: #111827;
+      }
+
+      .cpu {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+      }
+
+      .cpu-icon {
+        width: 34px;
+        height: 34px;
+        border-radius: 12px;
+        background: #111827;
+        color: #fff;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 11px;
+        font-weight: 700;
+      }
+
+      .cpu-actions {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 8px;
+        align-items: center;
+        width: 100%;
+      }
+
+      .cpu-actions .btn {
+        padding: 8px 10px;
+        border-radius: 12px;
+      }
+
+      .cache-list {
+        display: grid;
+        gap: 8px;
+      }
+
+      .cache-line {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        padding: 8px 10px;
+      }
+
+      .cache-line.active {
+        border-color: var(--green);
+        box-shadow: 0 0 0 2px rgba(22, 163, 74, 0.15);
+      }
+
+      .addr {
+        font-size: 12px;
+        color: #374151;
+      }
+
+      .state {
+        width: 44px;
+        height: 34px;
+        border-radius: 12px;
+        color: #fff;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-weight: 800;
+      }
+
+      .state.M {
+        background: #ef4444;
+      }
+
+      .state.E {
+        background: #22c55e;
+      }
+
+      .state.F {
+        background: #3b82f6;
+      }
+
+      .state.S {
+        background: #9ca3af;
+      }
+
+      .state.I {
+        background: #000000;
+      }
+
+      .stall {
+        margin-top: 6px;
+        font-size: 11px;
+        color: var(--muted);
+      }
+
+      .mem {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+      }
+
+      .memRange {
+        font-size: 12px;
+        color: var(--muted);
+      }
+
+      .memRange.active {
+        color: var(--green);
+        font-weight: 700;
+      }
+
+      .note {
+        font-size: 12px;
+        color: var(--muted);
+        margin-top: 8px;
+      }
+
+      .net {
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+      }
+
+      .msgList {
+        display: grid;
+        gap: 8px;
+      }
+
+      .msg {
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        padding: 8px 10px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        background: #fff;
+      }
+
+      .msg .lhs {
+        font-size: 13px;
+        line-height: 1.25;
+      }
+
+      .msg .phase {
+        font-size: 11px;
+        color: var(--muted);
+        margin-right: 8px;
+      }
+
+      .msg .path {
+        font-weight: 700;
+      }
+
+      .msg .path.blue {
+        color: var(--blue);
+      }
+
+      .msg .path.red {
+        color: var(--red);
+      }
+
+      .msg .path.gray {
+        color: #9ca3af;
+      }
+
+      .k {
+        font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas,
+          "Liberation Mono", "Courier New", monospace;
+      }
+
+      .net path.base {
+        stroke: #cbd5e1;
+        stroke-width: 2;
+        fill: none;
+      }
+
+      .net path.arrow {
+        stroke-width: 3;
+        fill: none;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+        stroke-dasharray: 6 8;
+        animation: dash 600ms linear infinite;
+      }
+
+      @keyframes dash {
+        to {
+          stroke-dashoffset: -28;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <h1>MESIF Source-Snoop Coherence（Point-to-Point）动画演示</h1>
+    <div class="sub">
+      蓝色箭头：请求/地址类消息（RS/RFO/READ/CNCL/ACK/DACK/XFR 等）；红色箭头：数据（DATA）。
+      绿色高亮：本次事务涉及的 cache line 与 Home memory 位置。
+    </div>
+
+    <div class="row">
+      <div class="card">
+        <div class="card-hd">
+          <div class="toolbar">
+            <span class="badge" id="phaseBadge">Idle</span>
+            <span class="badge" id="busyBadge" style="display:none;">Running</span>
+            <span class="sep"></span>
+            <label class="k" for="demoAddr">addr</label>
+            <select id="demoAddr"></select>
+            <button class="btn" id="resetBtn">Reset</button>
+          </div>
+          <div class="toolbar">
+            <select id="presetSelect"></select>
+            <button class="btn primary" id="loadPresetBtn">Load preset</button>
+            <button class="btn danger" id="runPresetBtn">Run preset</button>
+          </div>
+        </div>
+        <div class="card-bd">
+          <div class="scene" id="scene">
+            <svg class="net" id="netSvg"></svg>
+            <div class="node-grid" id="nodeGrid"></div>
+          </div>
+          <div class="note" id="note"></div>
+          <div class="legend">
+            状态颜色：M=红、E=绿、F=蓝、S=浅灰、I=黑。<br />
+            事务分 Phase1（RS/RFO 广播 + snoop 响应）与 Phase2（READ/CNCL → Home，Home ACK，最后 DACK 释放数据源）。
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-hd">
+          <div style="font-weight:700;">Interconnect Messages</div>
+          <div class="badge" id="msgCount">0</div>
+        </div>
+        <div class="card-bd">
+          <div class="msgList" id="msgList"></div>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      const NODE_COUNT = 5;
+      const NODES = [
+        { id: 0, name: "Node A", homePrefix: "a", homeRange: "a0-a3" },
+        { id: 1, name: "Node B", homePrefix: "b", homeRange: "b0-b3" },
+        { id: 2, name: "Node C", homePrefix: "c", homeRange: "c0-c3" },
+        { id: 3, name: "Node D", homePrefix: "d", homeRange: "d0-d3" },
+        { id: 4, name: "Node E", homePrefix: "e", homeRange: "e0-e3" },
+      ];
+
+      const DEFAULT_ADDRS = ["a0", "b0", "c0", "d0", "e0"];
+      const RING_EDGES = [
+        [0, 1],
+        [1, 2],
+        [2, 3],
+        [3, 4],
+        [4, 0],
+      ];
+
+      const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+      const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+
+      const el = {
+        nodeGrid: document.getElementById("nodeGrid"),
+        msgList: document.getElementById("msgList"),
+        msgCount: document.getElementById("msgCount"),
+        phaseBadge: document.getElementById("phaseBadge"),
+        busyBadge: document.getElementById("busyBadge"),
+        note: document.getElementById("note"),
+        netSvg: document.getElementById("netSvg"),
+        demoAddr: document.getElementById("demoAddr"),
+        presetSelect: document.getElementById("presetSelect"),
+        loadPresetBtn: document.getElementById("loadPresetBtn"),
+        runPresetBtn: document.getElementById("runPresetBtn"),
+        resetBtn: document.getElementById("resetBtn"),
+      };
+
+      const state = {
+        nodes: [],
+        messages: [],
+        phase: "idle",
+        running: false,
+        opQueue: [],
+        msgSeq: 1,
+        lastRfoOwnerByAddr: new Map(),
+        activeAddr: null,
+        activeRequesterId: null,
+      };
+
+      const getHomeId = (addr) => {
+        const prefix = (addr || "").slice(0, 1).toLowerCase();
+        const match = NODES.find((n) => n.homePrefix === prefix);
+        return match ? match.id : 0;
+      };
+
+      const nodeName = (id) => NODES.find((n) => n.id === id)?.name ?? `Node${id}`;
+
+      const makeInitialNodes = () =>
+        NODES.map((n) => {
+          const cache = {};
+          for (const addr of DEFAULT_ADDRS) {
+            cache[addr] = { state: "I", supplierStalled: false };
+          }
+          return { ...n, cache };
+        });
+
+      const routeRing = (fromId, toId) => {
+        if (fromId === toId) return [fromId];
+        // two directions along ring
+        const nextCW = (x) => (x + 1) % NODE_COUNT;
+        const nextCCW = (x) => (x - 1 + NODE_COUNT) % NODE_COUNT;
+
+        const pathCW = [fromId];
+        while (pathCW[pathCW.length - 1] !== toId && pathCW.length <= NODE_COUNT + 1) {
+          pathCW.push(nextCW(pathCW[pathCW.length - 1]));
+        }
+        const pathCCW = [fromId];
+        while (pathCCW[pathCCW.length - 1] !== toId && pathCCW.length <= NODE_COUNT + 1) {
+          pathCCW.push(nextCCW(pathCCW[pathCCW.length - 1]));
+        }
+
+        return pathCW.length <= pathCCW.length ? pathCW : pathCCW;
+      };
+
+      const pickSupplier = ({ nodesSnapshot, requesterId, homeId, op, addr }) => {
+        const candidates = nodesSnapshot
+          .filter((n) => n.id !== requesterId && n.id !== homeId)
+          .map((n) => ({ id: n.id, state: n.cache[addr]?.state ?? "I" }))
+          .filter(({ state }) => state !== "I");
+
+        const priority = op === "RS" ? ["M", "E", "F"] : ["M", "E", "F", "S"];
+        for (const p of priority) {
+          const match = candidates.find((c) => c.state === p);
+          if (match) return match;
+        }
+        return null;
+      };
+
+      const computeSnoopResponse = ({ op, cacheState, isSupplier }) => {
+        if (cacheState === "I") return { type: "IACK", carriesData: false, color: "gray" };
+
+        if (op === "RS") {
+          if (isSupplier) return { type: "DATA", carriesData: true, color: "red" };
+          return { type: "SACK", carriesData: false, color: "blue" };
+        }
+
+        // RFO
+        if (isSupplier) return { type: "IACK+DATA", carriesData: true, color: "red" };
+        return { type: "IACK", carriesData: false, color: "blue" };
+      };
+
+      const setPhase = (p) => {
+        state.phase = p;
+        el.phaseBadge.textContent = p === "idle" ? "Idle" : p;
+      };
+
+      const setNote = (t) => {
+        el.note.textContent = t || "";
+      };
+
+      const clearMessages = () => {
+        state.messages = [];
+        el.msgList.innerHTML = "";
+        el.msgCount.textContent = "0";
+      };
+
+      const pushMessage = async ({ fromId, toId, color, label, phaseTag, route }) => {
+        const msg = {
+          id: state.msgSeq++,
+          fromId,
+          toId,
+          color, // blue | red | gray
+          label,
+          phase: phaseTag,
+        };
+        state.messages.push(msg);
+        el.msgCount.textContent = String(state.messages.length);
+
+        const row = document.createElement("div");
+        row.className = "msg";
+        const lhs = document.createElement("div");
+        lhs.className = "lhs";
+
+        const phase = document.createElement("span");
+        phase.className = "phase";
+        phase.textContent = msg.phase;
+        lhs.appendChild(phase);
+
+        const path = document.createElement("span");
+        path.className = `path ${msg.color}`;
+        path.textContent = `${nodeName(msg.fromId)} → ${nodeName(msg.toId)}`;
+        lhs.appendChild(path);
+
+        const sep = document.createElement("span");
+        sep.style.color = "#9ca3af";
+        sep.textContent = " : ";
+        lhs.appendChild(sep);
+
+        const lab = document.createElement("span");
+        lab.style.fontWeight = "700";
+        lab.textContent = msg.label;
+        lhs.appendChild(lab);
+
+        row.appendChild(lhs);
+        el.msgList.appendChild(row);
+        el.msgList.scrollTop = el.msgList.scrollHeight;
+
+        if (route && route.length >= 2) {
+          await animateRoute({ route, color: msg.color });
+        }
+      };
+
+      const getNodeCenter = (id) => {
+        const nodeEl = document.getElementById(`node-${id}`);
+        const sceneRect = document.getElementById("scene").getBoundingClientRect();
+        const r = nodeEl.getBoundingClientRect();
+        return {
+          x: r.left - sceneRect.left + r.width / 2,
+          y: r.top - sceneRect.top + r.height / 2,
+        };
+      };
+
+      const ensureNetSvg = () => {
+        const scene = document.getElementById("scene");
+        const rect = scene.getBoundingClientRect();
+        el.netSvg.setAttribute("viewBox", `0 0 ${Math.max(1, rect.width)} ${Math.max(1, rect.height)}`);
+        el.netSvg.setAttribute("width", String(rect.width));
+        el.netSvg.setAttribute("height", String(rect.height));
+        el.netSvg.innerHTML = `
+          <defs>
+            <marker id="arrowHeadBlue" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto" markerUnits="strokeWidth">
+              <path d="M0,0 L10,3 L0,6 z" fill="#1d4ed8" />
+            </marker>
+            <marker id="arrowHeadRed" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto" markerUnits="strokeWidth">
+              <path d="M0,0 L10,3 L0,6 z" fill="#dc2626" />
+            </marker>
+            <marker id="arrowHeadGray" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto" markerUnits="strokeWidth">
+              <path d="M0,0 L10,3 L0,6 z" fill="#9ca3af" />
+            </marker>
+          </defs>
+          <g id="baseLinks"></g>
+          <g id="tempArrows"></g>
+        `;
+      };
+
+      const drawBaseLinks = () => {
+        const g = el.netSvg.querySelector("#baseLinks");
+        if (!g) return;
+        g.innerHTML = "";
+        for (const [a, b] of RING_EDGES) {
+          const pa = getNodeCenter(a);
+          const pb = getNodeCenter(b);
+          const p = document.createElementNS("http://www.w3.org/2000/svg", "path");
+          p.setAttribute("class", "base");
+          p.setAttribute("d", `M ${pa.x} ${pa.y} L ${pb.x} ${pb.y}`);
+          g.appendChild(p);
+        }
+      };
+
+      const animateRoute = async ({ route, color }) => {
+        const temp = el.netSvg.querySelector("#tempArrows");
+        if (!temp) return;
+        const stroke = color === "red" ? "#dc2626" : color === "gray" ? "#9ca3af" : "#1d4ed8";
+        const marker = color === "red" ? "url(#arrowHeadRed)" : color === "gray" ? "url(#arrowHeadGray)" : "url(#arrowHeadBlue)";
+        const ttl = 360;
+
+        for (let i = 0; i < route.length - 1; i++) {
+          const a = route[i];
+          const b = route[i + 1];
+          const pa = getNodeCenter(a);
+          const pb = getNodeCenter(b);
+          const p = document.createElementNS("http://www.w3.org/2000/svg", "path");
+          p.setAttribute("class", "arrow");
+          p.setAttribute("d", `M ${pa.x} ${pa.y} L ${pb.x} ${pb.y}`);
+          p.setAttribute("stroke", stroke);
+          p.setAttribute("marker-end", marker);
+          temp.appendChild(p);
+          await sleep(ttl);
+          temp.removeChild(p);
+        }
+      };
+
+      const renderNodes = () => {
+        el.nodeGrid.innerHTML = "";
+        for (const n of state.nodes) {
+          const isHome = n.id === getHomeId(el.demoAddr.value);
+          const node = document.createElement("div");
+          node.className = `node${isHome ? " home" : ""}`;
+          node.id = `node-${n.id}`;
+
+          const top = document.createElement("div");
+          top.className = "top";
+          const name = document.createElement("div");
+          name.className = "name";
+          name.textContent = n.name;
+          const homeTag = document.createElement("div");
+          homeTag.className = "homeTag";
+          homeTag.textContent = isHome ? `Home(${el.demoAddr.value})` : "";
+          top.appendChild(name);
+          top.appendChild(homeTag);
+          node.appendChild(top);
+
+          const cpu = document.createElement("div");
+          cpu.className = "panel";
+          cpu.innerHTML = `
+            <div class="panel-title">CPU / Core</div>
+            <div class="cpu">
+              <div class="cpu-icon">CPU</div>
+              <div class="cpu-actions">
+                <button class="btn" data-op="RS">ReadShared (RS)</button>
+                <button class="btn primary" data-op="RFO">Read For Ownership (RFO)</button>
+              </div>
+            </div>
+          `;
+          cpu.querySelectorAll("button").forEach((b) => {
+            b.addEventListener("click", () => enqueueOp({ requesterId: n.id, op: b.dataset.op, addr: el.demoAddr.value }));
+          });
+          node.appendChild(cpu);
+
+          const cache = document.createElement("div");
+          cache.className = "panel";
+          const cacheTitle = document.createElement("div");
+          cacheTitle.className = "panel-title";
+          cacheTitle.textContent = "Private Cache";
+          cache.appendChild(cacheTitle);
+
+          const list = document.createElement("div");
+          list.className = "cache-list";
+          for (const addr of DEFAULT_ADDRS) {
+            const line = n.cache[addr];
+            const row = document.createElement("div");
+            const isActiveLine = state.activeAddr === addr && (state.activeRequesterId != null);
+            row.className = `cache-line${isActiveLine ? " active" : ""}`;
+            row.innerHTML = `
+              <div>
+                <div class="addr">Line <span class="k">${addr}</span></div>
+              </div>
+              <div class="state ${line.state}">${line.state}</div>
+            `;
+            list.appendChild(row);
+            if (line.supplierStalled && addr === state.activeAddr) {
+              const st = document.createElement("div");
+              st.className = "stall";
+              st.textContent = "等待 DACK…";
+              list.appendChild(st);
+            }
+          }
+          cache.appendChild(list);
+          node.appendChild(cache);
+
+          const mem = document.createElement("div");
+          mem.className = "panel";
+          mem.innerHTML = `
+            <div class="panel-title">Local Memory</div>
+            <div class="mem">
+              <div class="memRange ${isHome && state.activeAddr ? "active" : ""}">${n.homeRange}</div>
+              <div class="badge">${isHome ? "Home" : "Remote"}</div>
+            </div>
+          `;
+          node.appendChild(mem);
+
+          el.nodeGrid.appendChild(node);
+        }
+        ensureNetSvg();
+        drawBaseLinks();
+      };
+
+      const setBusy = (b) => {
+        state.running = b;
+        el.busyBadge.style.display = b ? "inline-flex" : "none";
+      };
+
+      const enqueueOp = async ({ requesterId, op, addr, queuedBehind = false }) => {
+        if (!addr) return;
+        if (state.running) {
+          state.opQueue.push({ requesterId, op, addr, queuedBehind: true });
+          setNote("已有事务进行中：请求已排队（可用于触发冲突/XFR 演示）");
+          return;
+        }
+
+        setBusy(true);
+        setNote("");
+        clearMessages();
+        try {
+          await runTransaction({ requesterId, op, addr, queuedBehind });
+        } finally {
+          setBusy(false);
+          setPhase("idle");
+          state.activeAddr = null;
+          state.activeRequesterId = null;
+          renderNodes();
+          if (state.opQueue.length) {
+            const next = state.opQueue.shift();
+            enqueueOp(next);
+          }
+        }
+      };
+
+      const runTransaction = async ({ requesterId, op, addr, queuedBehind }) => {
+        const nodesSnapshot = state.nodes;
+        const requester = nodesSnapshot.find((n) => n.id === requesterId);
+        if (!requester) return;
+
+        const homeId = getHomeId(addr);
+        const currentState = requester.cache[addr]?.state ?? "I";
+        if (op === "RS" && currentState !== "I") {
+          setNote(`${nodeName(requesterId)} 对 ${addr} 本地命中（不产生互连事务）`);
+          return;
+        }
+        if (op === "RFO" && currentState === "M") {
+          setNote(`${nodeName(requesterId)} 已是 M（本地写命中，不产生互连事务）`);
+          state.lastRfoOwnerByAddr.set(addr, requesterId);
+          return;
+        }
+
+        const phase1Tag = "Phase1";
+        const phase2Tag = "Phase2";
+
+        const priorOwner = state.lastRfoOwnerByAddr.get(addr);
+        const shouldShowXfr = op === "RFO" && queuedBehind && priorOwner != null;
+        const priorOwnerId = shouldShowXfr ? priorOwner : null;
+
+        state.activeAddr = addr;
+        state.activeRequesterId = requesterId;
+        renderNodes();
+
+        setPhase("Phase1");
+
+        // Broadcast to all peers + Home (blue)
+        for (const n of nodesSnapshot) {
+          if (n.id === requesterId) continue;
+          const route = routeRing(requesterId, n.id);
+          pushMessage({
+            fromId: requesterId,
+            toId: n.id,
+            color: "blue",
+            label: `${op} ${addr}`,
+            phaseTag: phase1Tag,
+            route,
+          });
+        }
+        await sleep(450);
+
+        let supplierId = null;
+        let supplierState = null;
+        if (shouldShowXfr && priorOwnerId != null) {
+          supplierId = priorOwnerId;
+          supplierState = nodesSnapshot.find((n) => n.id === priorOwnerId)?.cache[addr]?.state ?? null;
+        } else {
+          const supplier = pickSupplier({ nodesSnapshot, requesterId, homeId, op, addr });
+          supplierId = supplier?.id ?? null;
+          supplierState = supplier?.state ?? null;
+        }
+
+        // Snoop responses from all non-Home, non-requester nodes
+        for (const n of nodesSnapshot) {
+          if (n.id === requesterId || n.id === homeId) continue;
+          const cacheState = n.cache[addr]?.state ?? "I";
+          const isXfrForwarder = shouldShowXfr && n.id === priorOwnerId;
+          const isSupplier = !shouldShowXfr && supplierId === n.id;
+          const resp = isXfrForwarder
+            ? { type: "IACK (XFR pending)", carriesData: false, color: "blue" }
+            : computeSnoopResponse({ op, cacheState, isSupplier });
+
+          // RFO: invalidate before responding
+          if (op === "RFO" && cacheState !== "I" && !isXfrForwarder) {
+            n.cache[addr].state = "I";
+          }
+
+          if (resp.carriesData) {
+            await pushMessage({
+              fromId: n.id,
+              toId: requesterId,
+              color: "red",
+              label: `DATA (from ${cacheState})`,
+              phaseTag: phase1Tag,
+              route: routeRing(n.id, requesterId),
+            });
+            await pushMessage({
+              fromId: n.id,
+              toId: requesterId,
+              color: "blue",
+              label: resp.type,
+              phaseTag: phase1Tag,
+              route: routeRing(n.id, requesterId),
+            });
+          } else {
+            await pushMessage({
+              fromId: n.id,
+              toId: requesterId,
+              color: resp.color,
+              label: resp.type,
+              phaseTag: phase1Tag,
+              route: routeRing(n.id, requesterId),
+            });
+          }
+        }
+
+        const dataArrived = supplierId != null && !shouldShowXfr;
+        await sleep(600);
+
+        setPhase("Phase2");
+
+        if (shouldShowXfr && priorOwnerId != null) {
+          await pushMessage({
+            fromId: homeId,
+            toId: priorOwnerId,
+            color: "blue",
+            label: `XFR: forward ${addr} to ${nodeName(requesterId)}`,
+            phaseTag: phase2Tag,
+            route: routeRing(homeId, priorOwnerId),
+          });
+          await sleep(250);
+        }
+
+        // CNCL if data arrived (cache-to-cache) OR in XFR demo; else READ
+        await pushMessage({
+          fromId: requesterId,
+          toId: homeId,
+          color: "blue",
+          label: dataArrived || shouldShowXfr ? `CNCL ${addr}` : `READ ${addr}`,
+          phaseTag: phase2Tag,
+          route: routeRing(requesterId, homeId),
+        });
+        await sleep(450);
+
+        if (!dataArrived && !shouldShowXfr) {
+          await pushMessage({
+            fromId: homeId,
+            toId: requesterId,
+            color: "red",
+            label: `DATA (memory → ${nodeName(requesterId)})`,
+            phaseTag: phase2Tag,
+            route: routeRing(homeId, requesterId),
+          });
+          await sleep(350);
+        }
+
+        await pushMessage({
+          fromId: homeId,
+          toId: requesterId,
+          color: "blue",
+          label: "ACK",
+          phaseTag: phase2Tag,
+          route: routeRing(homeId, requesterId),
+        });
+        await sleep(450);
+
+        // Apply MESIF state transitions (scripted to match the scenarios you described)
+        const requesterNext = state.nodes.find((x) => x.id === requesterId);
+        if (!requesterNext) return;
+
+        if (op === "RS") {
+          if (!dataArrived && !shouldShowXfr) {
+            // No cache-to-cache data. If any S/F existed, requester becomes F; else E.
+            const otherStates = state.nodes
+              .filter((n) => n.id !== requesterId)
+              .map((n) => n.cache[addr]?.state ?? "I");
+            const hadAnyShared = otherStates.some((s) => s === "S" || s === "F");
+            requesterNext.cache[addr].state = hadAnyShared ? "F" : "E";
+          } else if (dataArrived) {
+            const supplierNext = state.nodes.find((x) => x.id === supplierId);
+            if (supplierNext) {
+              // RS hit-F typical: F downgrades to S, requester becomes new F.
+              if (supplierState === "F") {
+                supplierNext.cache[addr].state = "S";
+                requesterNext.cache[addr].state = "F";
+              } else {
+                // Non-F supplier: keep it simple.
+                supplierNext.cache[addr].state = "F";
+                requesterNext.cache[addr].state = "S";
+              }
+            }
+          }
+        } else {
+          // RFO: writer becomes M, others invalidated already.
+          requesterNext.cache[addr].state = "M";
+        }
+
+        renderNodes();
+
+        // DACK back to supplier / XFR forwarder
+        const dackTargetId = shouldShowXfr ? priorOwnerId : supplierId;
+        if (dackTargetId != null) {
+          const target = state.nodes.find((x) => x.id === dackTargetId);
+          if (target) {
+            target.cache[addr].supplierStalled = true;
+            renderNodes();
+          }
+
+          if (shouldShowXfr && priorOwnerId != null) {
+            await pushMessage({
+              fromId: priorOwnerId,
+              toId: requesterId,
+              color: "red",
+              label: `DATA (${nodeName(priorOwnerId)} → ${nodeName(requesterId)})`,
+              phaseTag: phase2Tag,
+              route: routeRing(priorOwnerId, requesterId),
+            });
+            await sleep(300);
+          }
+
+          await pushMessage({
+            fromId: requesterId,
+            toId: dackTargetId,
+            color: "blue",
+            label: "DACK",
+            phaseTag: phase2Tag,
+            route: routeRing(requesterId, dackTargetId),
+          });
+          await sleep(250);
+
+          if (target) {
+            target.cache[addr].supplierStalled = false;
+            // In the XFR demo, forwarder purges its copy after forwarding.
+            if (shouldShowXfr) target.cache[addr].state = "I";
+            renderNodes();
+          }
+        }
+
+        if (op === "RFO") {
+          state.lastRfoOwnerByAddr.set(addr, requesterId);
+        }
+      };
+
+      const presets = [
+        {
+          id: "RS-1",
+          name: "RS-1 Uncached (all I → memory → E)",
+          op: "RS",
+          requesterId: 2,
+          setup: (addr) => {
+            for (const n of state.nodes) {
+              for (const a of DEFAULT_ADDRS) {
+                n.cache[a].state = "I";
+                n.cache[a].supplierStalled = false;
+              }
+            }
+            setNote("RS-1：所有节点该 line 为 I。Phase1 全部 IACK；Phase2 READ → Home；memory DATA 返回，请求者得到 E。\n");
+          },
+        },
+        {
+          id: "RS-2",
+          name: "RS-2 Cached shared with one F (F→S, requester→F)",
+          op: "RS",
+          requesterId: 2,
+          setup: (addr) => {
+            for (const n of state.nodes) {
+              for (const a of DEFAULT_ADDRS) {
+                n.cache[a].state = "I";
+                n.cache[a].supplierStalled = false;
+              }
+            }
+            // Node A holds F, Node B holds S
+            state.nodes.find((x) => x.id === 0).cache[addr].state = "F";
+            state.nodes.find((x) => x.id === 1).cache[addr].state = "S";
+            setNote("RS-2：存在 F 副本。F 发送 DATA 并降级为 S；请求者 CNCL→Home；Home ACK 后再 DACK 释放旧发送者；请求者成为新的 F。\n");
+          },
+        },
+        {
+          id: "RS-3",
+          name: "RS-3 Cached only S (no F → memory → requester F)",
+          op: "RS",
+          requesterId: 2,
+          setup: (addr) => {
+            for (const n of state.nodes) {
+              for (const a of DEFAULT_ADDRS) {
+                n.cache[a].state = "I";
+                n.cache[a].supplierStalled = false;
+              }
+            }
+            state.nodes.find((x) => x.id === 0).cache[addr].state = "S";
+            state.nodes.find((x) => x.id === 1).cache[addr].state = "S";
+            setNote("RS-3：只有 S，没有 F。Phase1 全部 SACK/IACK；没有 data 则 Phase2 READ→Home；memory 返回 data；请求者进入 F。\n");
+          },
+        },
+        {
+          id: "RFO-1",
+          name: "RFO-1 Upgrade from shared (invalidate sharers → writer M)",
+          op: "RFO",
+          requesterId: 2,
+          setup: (addr) => {
+            for (const n of state.nodes) {
+              for (const a of DEFAULT_ADDRS) {
+                n.cache[a].state = "I";
+                n.cache[a].supplierStalled = false;
+              }
+            }
+            state.nodes.find((x) => x.id === 0).cache[addr].state = "F";
+            state.nodes.find((x) => x.id === 1).cache[addr].state = "S";
+            setNote("RFO-1：写者广播 RFO。所有持有 S/F 的节点先 invalidate 再 IACK（原 F 可携带 data）；写者 CNCL/READ→Home，Home ACK（GO point）；最终写者 M，其他 I。\n");
+          },
+        },
+        {
+          id: "RFO-2",
+          name: "RFO-2 Target line in single owner (E/M supplier purges → writer M)",
+          op: "RFO",
+          requesterId: 2,
+          setup: (addr) => {
+            for (const n of state.nodes) {
+              for (const a of DEFAULT_ADDRS) {
+                n.cache[a].state = "I";
+                n.cache[a].supplierStalled = false;
+              }
+            }
+            // Node A has M
+            state.nodes.find((x) => x.id === 0).cache[addr].state = "M";
+            setNote("RFO-2：目标 line 在单一节点（E/M）。数据两跳交付后，发送者放弃该 line（purge），写者仍需 CNCL→Home 等全局确认。\n");
+          },
+        },
+        {
+          id: "CONFLICT",
+          name: "Conflict: two RFO queued (Home orders XFR, forwarder stalls until DACK)",
+          op: "RFO",
+          requesterId: 1,
+          setup: (addr) => {
+            for (const n of state.nodes) {
+              for (const a of DEFAULT_ADDRS) {
+                n.cache[a].state = "I";
+                n.cache[a].supplierStalled = false;
+              }
+            }
+            state.nodes.find((x) => x.id === 0).cache[addr].state = "M";
+            state.lastRfoOwnerByAddr.delete(addr);
+            setNote("Conflict：用排队模拟同时 RFO。第一个写者先成为 owner；第二个写者排队后触发 XFR 演示：Home 下发 XFR，前一 owner 转发 data 并在 DACK 前 stall。\n");
+          },
+          run: async (addr) => {
+            // enqueue two RFO back-to-back
+            await enqueueOp({ requesterId: 1, op: "RFO", addr, queuedBehind: false });
+            // second operation will see last owner and queuedBehind
+            enqueueOp({ requesterId: 2, op: "RFO", addr, queuedBehind: true });
+          },
+        },
+      ];
+
+      const resetAll = () => {
+        state.nodes = makeInitialNodes();
+        state.messages = [];
+        state.opQueue = [];
+        state.msgSeq = 1;
+        state.running = false;
+        state.lastRfoOwnerByAddr.clear();
+        state.activeAddr = null;
+        state.activeRequesterId = null;
+        setPhase("idle");
+        setBusy(false);
+        clearMessages();
+        setNote("已重置为全 I 初始状态。可点击任意节点的 RS/RFO，或加载 preset 复现场景。");
+        renderNodes();
+      };
+
+      const loadPreset = (presetId) => {
+        const p = presets.find((x) => x.id === presetId);
+        if (!p) return;
+        p.setup?.(el.demoAddr.value);
+        state.activeAddr = el.demoAddr.value;
+        state.activeRequesterId = p.requesterId;
+        clearMessages();
+        renderNodes();
+      };
+
+      const runPreset = async (presetId) => {
+        const p = presets.find((x) => x.id === presetId);
+        if (!p) return;
+        const addr = el.demoAddr.value;
+        p.setup?.(addr);
+        clearMessages();
+        renderNodes();
+        if (p.run) {
+          await p.run(addr);
+        } else {
+          await enqueueOp({ requesterId: p.requesterId, op: p.op, addr });
+        }
+      };
+
+      const init = () => {
+        // addr select
+        el.demoAddr.innerHTML = DEFAULT_ADDRS.map((a) => `<option value="${a}">${a}</option>`).join("");
+        el.demoAddr.value = "c0";
+        el.demoAddr.addEventListener("change", () => {
+          renderNodes();
+        });
+
+        // presets
+        el.presetSelect.innerHTML = presets.map((p) => `<option value="${p.id}">${p.name}</option>`).join("");
+        el.loadPresetBtn.addEventListener("click", () => loadPreset(el.presetSelect.value));
+        el.runPresetBtn.addEventListener("click", () => runPreset(el.presetSelect.value));
+        el.resetBtn.addEventListener("click", resetAll);
+
+        state.nodes = makeInitialNodes();
+        resetAll();
+      };
+
+      window.addEventListener("resize", () => {
+        // Throttle-ish
+        clearTimeout(window.__mesifResizeT);
+        window.__mesifResizeT = setTimeout(() => {
+          ensureNetSvg();
+          drawBaseLinks();
+        }, 120);
+      });
+
+      init();
+    </script>
+  </body>
+</html>
